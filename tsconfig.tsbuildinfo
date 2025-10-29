@@ -1,0 +1,1 @@
+{"root":["./src/main.ts","./src/vite-env.d.ts","./src/stores/accounts.ts","./src/types/account.ts","./src/utils/labels.ts","./src/utils/validation.ts","./src/app.vue","./src/components/accountformitem.vue","./src/components/accountslist.vue","./tests/utils/labels.test.ts","./tests/utils/validation.test.ts"],"version":"5.9.3"}
