@@ -36,27 +36,47 @@
       <p>Нет учетных записей. Нажмите «Добавить запись», чтобы создать первую.</p>
     </div>
 
-    <div v-else class="accounts-grid">
-      <AccountFormItem
-        v-for="account in accountsStore.accounts"
-        :key="account.id"
-        :account="account"
-      />
+    <!-- Таблица с заголовками -->
+    <div v-else class="accounts-table">
+      <div class="table-header">
+        <div class="header-cell header-label">
+          Метка
+          <el-tooltip
+            content="Можно несколько; разделяйте точкой с запятой"
+            placement="top"
+          >
+            <el-icon class="info-icon">
+              <QuestionFilled />
+            </el-icon>
+          </el-tooltip>
+        </div>
+        <div class="header-cell header-type">Тип</div>
+        <div class="header-cell header-login">Логин <span class="required">*</span></div>
+        <div class="header-cell header-password">Пароль</div>
+        <div class="header-cell header-action">
+          <el-icon><Delete /></el-icon>
+        </div>
+      </div>
+
+      <div class="accounts-grid">
+        <AccountFormItem
+          v-for="account in accountsStore.accounts"
+          :key="account.id"
+          :account="account"
+        />
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ElButton, ElAlert } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
+import { ElButton, ElAlert, ElTooltip, ElIcon } from 'element-plus'
+import { Plus, QuestionFilled, Delete } from '@element-plus/icons-vue'
 import { useAccountsStore } from '@/stores/accounts'
 import AccountFormItem from './AccountFormItem.vue'
 
 const accountsStore = useAccountsStore()
 
-/**
- * Добавляет новую пустую учетную запись в конец списка
- */
 function handleAdd(): void {
   accountsStore.add()
 }
@@ -64,7 +84,7 @@ function handleAdd(): void {
 
 <style scoped>
 .accounts-list {
-  max-width: 800px;
+  max-width: 900px; /* Уменьшили ширину для компактности */
   margin: 0 auto;
   padding: 24px;
 }
@@ -104,11 +124,106 @@ function handleAdd(): void {
   padding: 48px 24px;
   color: #909399;
   font-size: 16px;
+  background: white;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+}
+
+/* Таблица */
+.accounts-table {
+  background: white;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.table-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  background-color: #f5f7fa;
+  border: 1px solid #dcdfe6;
+  border-bottom: 2px solid #e4e7ed;
+  font-weight: 600;
+  font-size: 12px;
+  color: #606266;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.header-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Ширина колонок (совпадает с AccountFormItem) */
+.header-label {
+  flex: 0 0 180px;
+}
+
+.header-type {
+  flex: 0 0 120px;
+}
+
+.header-login {
+  flex: 0 0 150px;
+}
+
+.header-password {
+  flex: 0 0 150px;
+}
+
+.header-action {
+  flex: 0 0 40px;
+  justify-content: center;
+  color: #909399;
+}
+
+.required {
+  color: #f56c6c;
+  margin-left: 2px;
+}
+
+.info-icon {
+  cursor: help;
+  color: #909399;
+  font-size: 14px;
 }
 
 .accounts-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  border-left: 1px solid #dcdfe6;
+  border-right: 1px solid #dcdfe6;
+  border-bottom: 1px solid #dcdfe6;
+  border-bottom-left-radius: 4px;
+  border-bottom-right-radius: 4px;
+  overflow: hidden;
+}
+
+/* Адаптивность */
+@media (max-width: 768px) {
+  .accounts-list {
+    max-width: 100%;
+  }
+  
+  .table-header {
+    display: none;
+  }
+  
+  .accounts-table {
+    background: transparent;
+    box-shadow: none;
+  }
+  
+  .accounts-grid {
+    border: none;
+  }
+  
+  .accounts-grid > * {
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    margin-bottom: 12px;
+  }
 }
 </style>

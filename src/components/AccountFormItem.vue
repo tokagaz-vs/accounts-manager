@@ -1,43 +1,25 @@
 <template>
   <div class="account-form-item">
-    <!-- Метка (необязательное поле) -->
-    <div class="form-field">
-      <label :for="`label-${account.id}`" class="field-label">
-        Метка
-        <el-tooltip
-          content="Можно несколько; разделяйте точкой с запятой ; . До 50 символов суммарно."
-          placement="top"
-        >
-          <el-icon class="info-icon">
-            <QuestionFilled />
-          </el-icon>
-        </el-tooltip>
-      </label>
+    <!-- Метка -->
+    <div class="form-field field-label-col">
       <el-input
-        :id="`label-${account.id}`"
         v-model="localAccount.labelInput"
-        placeholder="например: admin; пользователь"
+        placeholder="admin; user"
         :class="{ 'is-error': !!localErrors.labelInput }"
         @blur="handleLabelBlur"
         clearable
         maxlength="50"
-        show-word-limit
+        size="small"
       />
-      <span v-if="localErrors.labelInput" class="error-message">
-        {{ localErrors.labelInput }}
-      </span>
     </div>
 
     <!-- Тип записи -->
-    <div class="form-field">
-      <label :for="`type-${account.id}`" class="field-label required">
-        Тип записи
-      </label>
+    <div class="form-field field-type-col">
       <el-select
-        :id="`type-${account.id}`"
         v-model="localAccount.type"
-        placeholder="Выберите тип"
+        placeholder="Тип"
         @change="handleTypeChange"
+        size="small"
       >
         <el-option
           v-for="option in accountTypeOptions"
@@ -48,66 +30,91 @@
       </el-select>
     </div>
 
-    <!-- Логин (обязательное поле) -->
-    <div class="form-field">
-      <label :for="`login-${account.id}`" class="field-label required">
-        Логин
-      </label>
+    <!-- Логин -->
+    <div class="form-field field-login-col">
       <el-input
-        :id="`login-${account.id}`"
         v-model="localAccount.login"
-        placeholder="Введите логин"
+        placeholder="Логин"
         :class="{ 'is-error': !!localErrors.login }"
         @blur="handleLoginBlur"
         clearable
         maxlength="100"
-        show-word-limit
+        size="small"
       />
-      <span v-if="localErrors.login" class="error-message">
-        {{ localErrors.login }}
-      </span>
     </div>
 
-    <!-- Пароль (обязательно для LOCAL, скрыто для LDAP) -->
-    <div v-if="localAccount.type === 'LOCAL'" class="form-field">
-      <label :for="`password-${account.id}`" class="field-label required">
-        Пароль
-      </label>
+    <!-- Пароль -->
+    <div class="form-field field-password-col">
       <el-input
-        :id="`password-${account.id}`"
+        v-if="localAccount.type === 'LOCAL'"
         v-model="localAccount.password"
         type="password"
-        placeholder="Введите пароль"
+        placeholder="Пароль"
         :class="{ 'is-error': !!localErrors.password }"
         @blur="handlePasswordBlur"
         show-password
         clearable
         maxlength="100"
-        show-word-limit
+        size="small"
       />
-      <span v-if="localErrors.password" class="error-message">
-        {{ localErrors.password }}
-      </span>
+      <span v-else class="password-disabled">—</span>
     </div>
 
-    <!-- Кнопка удаления -->
-    <div class="form-actions">
+    <!-- Иконка удаления -->
+    <div class="form-field field-action-col">
       <el-button
         type="danger"
         size="small"
+        circle
         @click="handleRemove"
+        :icon="Delete"
         :aria-label="`Удалить учетную запись ${localAccount.login || 'без имени'}`"
-      >
-        Удалить
-      </el-button>
+      />
     </div>
+
+    <!-- Всплывающие ошибки (tooltip) -->
+    <el-tooltip
+      v-if="localErrors.labelInput"
+      :content="localErrors.labelInput"
+      placement="top"
+      :visible="!!localErrors.labelInput"
+      :show-after="0"
+      effect="dark"
+      :offset="8"
+    >
+      <span class="error-trigger error-label"></span>
+    </el-tooltip>
+
+    <el-tooltip
+      v-if="localErrors.login"
+      :content="localErrors.login"
+      placement="top"
+      :visible="!!localErrors.login"
+      :show-after="0"
+      effect="dark"
+      :offset="8"
+    >
+      <span class="error-trigger error-login"></span>
+    </el-tooltip>
+
+    <el-tooltip
+      v-if="localErrors.password"
+      :content="localErrors.password"
+      placement="top"
+      :visible="!!localErrors.password"
+      :show-after="0"
+      effect="dark"
+      :offset="8"
+    >
+      <span class="error-trigger error-password"></span>
+    </el-tooltip>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { ElInput, ElSelect, ElOption, ElButton, ElTooltip, ElIcon, ElMessageBox } from 'element-plus'
-import { QuestionFilled } from '@element-plus/icons-vue'
+import { ElInput, ElSelect, ElOption, ElButton, ElTooltip, ElMessageBox } from 'element-plus'
+import { Delete } from '@element-plus/icons-vue'
 import type { Account, AccountErrors } from '@/types/account'
 import { ACCOUNT_TYPE_OPTIONS } from '@/types/account'
 import { validateLabelInput, validateLogin, validatePassword } from '@/utils/validation'
@@ -120,11 +127,9 @@ const props = defineProps<{
 const accountsStore = useAccountsStore()
 const accountTypeOptions = ACCOUNT_TYPE_OPTIONS
 
-// Локальное состояние для редактирования
 const localAccount = ref<Account>({ ...props.account })
 const localErrors = ref<AccountErrors>({})
 
-// Синхронизация с props при внешних изменениях
 watch(
   () => props.account,
   (newAccount) => {
@@ -133,10 +138,6 @@ watch(
   { deep: true }
 )
 
-/**
- * Обработка blur на поле "Метка"
- * Валидация + сохранение в store
- */
 function handleLabelBlur(): void {
   const error = validateLabelInput(localAccount.value.labelInput)
   
@@ -144,15 +145,10 @@ function handleLabelBlur(): void {
     localErrors.value.labelInput = error
   } else {
     localErrors.value.labelInput = undefined
-    // Сохраняем в store (labels будут преобразованы из labelInput)
     accountsStore.update(localAccount.value)
   }
 }
 
-/**
- * Обработка изменения типа записи
- * При выборе LDAP — сбрасываем пароль и ошибки
- */
 function handleTypeChange(): void {
   if (localAccount.value.type === 'LDAP') {
     localAccount.value.password = null
@@ -161,13 +157,9 @@ function handleTypeChange(): void {
     localAccount.value.password = ''
   }
   
-  // Сохраняем сразу при изменении типа
   accountsStore.update(localAccount.value)
 }
 
-/**
- * Обработка blur на поле "Логин"
- */
 function handleLoginBlur(): void {
   const error = validateLogin(localAccount.value.login)
   
@@ -179,9 +171,6 @@ function handleLoginBlur(): void {
   }
 }
 
-/**
- * Обработка blur на поле "Пароль"
- */
 function handlePasswordBlur(): void {
   const error = validatePassword(localAccount.value.password, localAccount.value.type)
   
@@ -193,9 +182,6 @@ function handlePasswordBlur(): void {
   }
 }
 
-/**
- * Удаление учетной записи с подтверждением
- */
 async function handleRemove(): Promise<void> {
   try {
     await ElMessageBox.confirm(
@@ -209,57 +195,72 @@ async function handleRemove(): Promise<void> {
     )
     accountsStore.remove(props.account.id)
   } catch {
-    // Пользователь отменил удаление
+    // Пользователь отменил
   }
 }
 </script>
 
 <style scoped>
 .account-form-item {
-  padding: 20px;
-  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
   border: 1px solid #dcdfe6;
-  border-radius: 4px;
+  border-top: none;
   background-color: #ffffff;
+  min-height: 48px;
+  position: relative;
+}
+
+.account-form-item:last-child {
+  border-bottom-left-radius: 4px;
+  border-bottom-right-radius: 4px;
+}
+
+.account-form-item:hover {
+  background-color: #fafafa;
 }
 
 .form-field {
-  margin-bottom: 16px;
-}
-
-.field-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 14px;
-  color: #606266;
-  margin-bottom: 8px;
-  font-weight: 500;
-}
-
-.field-label.required::after {
-  content: '*';
-  color: #f56c6c;
-  margin-left: 4px;
-}
-
-.info-icon {
-  cursor: help;
-  color: #909399;
-  font-size: 16px;
-}
-
-.error-message {
-  display: block;
-  margin-top: 4px;
-  font-size: 12px;
-  color: #f56c6c;
-}
-
-.form-actions {
-  margin-top: 16px;
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+}
+
+/* Фиксированная ширина колонок для компактности */
+.field-label-col {
+  flex: 0 0 180px;
+  min-width: 0;
+}
+
+.field-type-col {
+  flex: 0 0 120px;
+  min-width: 0;
+}
+
+.field-login-col {
+  flex: 0 0 150px;
+  min-width: 0;
+}
+
+.field-password-col {
+  flex: 0 0 150px;
+  min-width: 0;
+}
+
+.field-action-col {
+  flex: 0 0 40px;
+  justify-content: center;
+}
+
+.password-disabled {
+  color: #c0c4cc;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  width: 100%;
 }
 
 /* Красная рамка для невалидных полей */
@@ -267,11 +268,55 @@ async function handleRemove(): Promise<void> {
   box-shadow: 0 0 0 1px #f56c6c inset;
 }
 
-:deep(.el-input.is-error .el-input__wrapper:hover) {
-  box-shadow: 0 0 0 1px #f56c6c inset;
+/* Круглая кнопка удаления */
+:deep(.el-button.is-circle) {
+  width: 32px;
+  height: 32px;
 }
 
-:deep(.el-input.is-error .el-input__wrapper.is-focus) {
-  box-shadow: 0 0 0 1px #f56c6c inset;
+/* Триггеры для tooltip с ошибками */
+.error-trigger {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.error-trigger.error-label {
+  left: 100px;
+  top: 24px;
+}
+
+.error-trigger.error-login {
+  left: 400px;
+  top: 24px;
+}
+
+.error-trigger.error-password {
+  left: 550px;
+  top: 24px;
+}
+
+/* Адаптивность - вертикальный вид на мобилке */
+@media (max-width: 768px) {
+  .account-form-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 16px;
+  }
+  
+  .form-field {
+    flex: 1 1 auto !important;
+    width: 100%;
+  }
+  
+  .field-action-col {
+    margin-top: 8px;
+  }
+  
+  .error-trigger {
+    display: none;
+  }
 }
 </style>
